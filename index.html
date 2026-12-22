@@ -3,39 +3,38 @@
 <head>
 <meta charset="utf-8">
 <title>Windcatcher</title>
-<meta name="claude:search" content="Windcatcher is a colour sorting arcade game. You drag coloured puffs of wind across a morning sky into the bin of the same colour, without passing under drifting rain clouds that shatter the wind into smaller pieces. Sort five pieces each minute or the wind doubles.">
+<meta name="claude:search" content="Windcatcher is a colour sorting arcade game. You drag coloured puffs of wind across an evening sky into the glass jar of the same colour, without passing under drifting rain clouds that shatter the wind into smaller pieces. Sort five pieces each minute or the wind doubles. Painted as a lake at dusk, with ribbons of light, glass jars, and a star for every wind caught.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap">
 <style>
-:root{color-scheme:light;--ink:#2b2350;--sky:#ffd3b0;--cream:#fff6e6;--red:#d92f3a}
+:root{color-scheme:dark;--cream:#fff3df;--night:#0b1536}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;background:var(--ink);color:var(--ink);font:600 17px/1.4 "Baloo 2","Trebuchet MS",sans-serif;overflow:hidden}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:8px 16px;color:var(--cream)}
-h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
-header p{margin:0;white-space:nowrap}
-#pips{display:flex;gap:5px}
-#pips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--cream)}
-#pips i.on{background:var(--cream)}
-#clock{font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;padding:5px 10px;border-radius:10px}
-#clock.low{background:var(--red)}
-.btns{margin-left:auto;display:flex;gap:8px}
-button{font:inherit;color:var(--ink);background:var(--cream);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
-button:focus-visible{outline:3px solid #ffc42e;outline-offset:2px}
-main{position:relative;flex:1;min-height:0}
+body{margin:0;position:relative;background:var(--night);color:var(--cream);font:600 20px/1.4 "Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-#card{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#2b235066}
+header{position:absolute;z-index:1;inset:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:4px 22px;padding:10px 20px;pointer-events:none;text-shadow:0 1px 8px #0b1536}
+header p{margin:0;white-space:nowrap}
+#pips{display:flex;gap:7px}
+#pips i{width:13px;height:13px;border-radius:50%;border:1.5px solid #fff3dfb0}
+#pips i.on{background:#fff3df;box-shadow:0 0 12px 3px #ffe2a8}
+#clock{font-size:30px;font-weight:600;line-height:1;font-variant-numeric:lining-nums tabular-nums;padding:4px 12px;border-radius:20px}
+#clock.low{background:#a92743}
+.btns{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+button{font:inherit;color:var(--cream);background:#0b153680;border:1px solid #fff3df70;border-radius:24px;min-height:44px;padding:0 18px;cursor:pointer}
+button:hover{background:#0b1536c0}
+button:focus-visible{outline:2px solid #ffe2a8;outline-offset:3px}
+#card{position:absolute;z-index:2;inset:0;display:grid;place-items:center;padding:24px;overflow:auto;text-align:center;background:radial-gradient(closest-side,#0b1536d9,#0b153673)}
 #card[hidden]{display:none}
-#card div{width:min(460px,100%);background:var(--cream);border:4px solid var(--ink);border-radius:24px;padding:22px 24px 24px}
-h2{margin:0 0 8px;font-size:clamp(32px,7vw,42px);line-height:1.05;font-weight:800}
-#text{margin:0 0 18px;white-space:pre-line}
-#go{width:100%;min-height:52px;font-size:21px;font-weight:800;color:#fff;background:var(--red)}
-@media(max-width:560px){h1{display:none}header{gap:4px 14px;padding:8px 12px}}
+#card div{width:min(500px,100%)}
+h1,h2{margin:0 0 14px;font-size:clamp(46px,11vw,76px);line-height:1;font-weight:500}
+#text{margin:0 0 26px;font-size:21px;white-space:pre-line;text-wrap:balance}
+#go{min-height:54px;padding:0 34px;font-size:23px;color:#1a2148;background:#ffe9c4;border:0;box-shadow:0 0 44px #ffcf8a80}
+#go:hover{background:#fff6e4}
+@media(max-width:560px){header{gap:4px 14px;padding:8px 14px}#text{font-size:20px}#card{background:#0b1536c4}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Windcatcher</h1>
   <p id="level">Level 1</p>
   <p id="left">0 left</p>
   <div id="pips" role="img" aria-label="0 of 5 sorted"><i></i><i></i><i></i><i></i><i></i></div>
@@ -43,10 +42,10 @@ h2{margin:0 0 8px;font-size:clamp(32px,7vw,42px);line-height:1.05;font-weight:80
   <div class="btns"><button id="pause">Pause</button><button id="sound" aria-pressed="true">Sound on</button></div>
 </header>
 <main>
-  <canvas id="game" aria-label="The sky: wind on the left, rain clouds in the middle, coloured bins on the right"></canvas>
+  <canvas id="game" aria-label="A lake at dusk: wind on the left, rain clouds in the middle, colored jars on the right"></canvas>
   <section id="card" aria-live="polite"><div>
-    <h2 id="title">Windcatcher</h2>
-    <p id="text">Drag each wind into the bin of the same color.
+    <h1 id="title">Windcatcher</h1>
+    <p id="text">Drag each wind into the jar of the same color. Every wind you catch becomes a star.
 
 Be careful! Wind that goes under a rain cloud shatters, and you have to sort every piece. Fly over the cloud or wait for a gap.
 
@@ -62,14 +61,14 @@ const SHARDS = 3;         // pieces a shattered wind breaks into
 const MAX_WIND = 60;      // more than this and the sky is full: game over
 const WIND_SPEED = 1100;  // top speed of a dragged wind
 const COLORS = [
-  {name:'red',    fill:'#ee3b46', mark:'circle'},
-  {name:'blue',   fill:'#2f7df0', mark:'square'},
-  {name:'yellow', fill:'#ffc42e', mark:'triangle'},
-  {name:'green',  fill:'#2fa85a', mark:'diamond'},
-  {name:'purple', fill:'#9a52e0', mark:'plus'},
+  {name:'red',    fill:'#ff5a62', mark:'circle'},
+  {name:'blue',   fill:'#4a9bff', mark:'square'},
+  {name:'yellow', fill:'#ffd45c', mark:'triangle'},
+  {name:'green',  fill:'#58e09a', mark:'diamond'},
+  {name:'purple', fill:'#c67bff', mark:'plus'},
   {name:'white',  fill:'#ffffff', mark:'star'},
 ];
-const INK = '#2b2350';
+const NIGHT = '#0b1536';
 
 const $ = id => document.getElementById(id);
 const canvas = $('game'), g = canvas.getContext('2d');
@@ -81,21 +80,37 @@ let W = 1000, H = 620, scale = 1, backdrop = null;
 let mode = 'start';       // start, play, pause, clear, over
 let level = 1, clock = SECONDS, batch = 0, time = 0;
 let winds = [], clouds = [], bins = [], bits = [], notes = [];
+let stars = [], flying = [], group = 0;   // every caught wind becomes a star
+let drift = 0;            // a clock for the scenery, which never pauses
+let light = 0, most = 1;  // the horizon warms as the sky clears
+let roof = 60;            // room for the score at the top
 
 // ---- Layout: wind on the left, clouds in the middle, bins on the right ----
 const homeW = () => W * .2;
 const binW = () => Math.max(116, W * .13);
 const ground = () => H - 34;
+const sky = part => roof + (ground() - roof) * part;
+const binY = i => sky((i + .5) / bins.length);
 const cloudHalf = () => clamp((W - homeW() - binW()) * .11, 42, 92);
 const radius = w => 30 * w.size;
-const newHome = () => ({x: rand(38, homeW() - 14), y: rand(50, ground() - 46)});
+// Try a few resting places and keep the one with the most room around it.
+function newHome() {
+  let best = null, bestRoom = -1;
+  for (let i = 0; i < 14; i++) {
+    const spot = {x: rand(Math.min(74, homeW() * .5), homeW() - 14), y: rand(roof + 34, ground() - 40)};
+    const space = Math.min(999, ...winds.map(w => Math.hypot(w.home.x - spot.x, w.home.y - spot.y)));
+    if (space > bestRoom) { best = spot; bestRoom = space; }
+  }
+  return best;
+}
 
 function resize() {
   const box = canvas.getBoundingClientRect();
   if (!box.width || !box.height) return;
-  const oldW = W, oldH = H, dpr = Math.min(devicePixelRatio || 1, 2);
+  const oldW = W, oldH = H, dpr = Math.min(devicePixelRatio || 1, detail);
   scale = Math.min(box.width, box.height) / 620;
   W = box.width / scale; H = box.height / scale;
+  roof = document.querySelector('header').offsetHeight / scale;
   canvas.width = Math.round(box.width * dpr);
   canvas.height = Math.round(box.height * dpr);
   const sx = W / oldW, sy = H / oldH;
@@ -104,28 +119,32 @@ function resize() {
   }
   for (const c of clouds) { c.x *= sx; c.y *= sy; }
   paintBackdrop();
+  plantMeadow();
 }
 
 // ---- Setting up a level ----
 function makeWind(color, size, x, y) {
   const home = newHome();
-  return {color, size, x: x ?? home.x, y: y ?? home.y, tx: 0, ty: 0, home,
+  return {color, size, x: x ?? home.x, y: y ?? home.y, tx: 0, ty: 0, home, tail: null,
     state: 'idle', pointer: null, safe: false, grace: 0, phase: rand(0, 7)};
 }
 
 function startLevel(n) {
-  level = n; clock = SECONDS; batch = 0; bits = []; notes = [];
+  level = n; clock = SECONDS; batch = 0; bits = []; notes = []; group++;
   const kinds = Math.min(COLORS.length, 3 + Math.floor((n - 1) / 2));
-  bins = COLORS.slice(0, kinds).map((_, i) => ({color: i, bump: 0, shake: 0}));
+  bins = COLORS.slice(0, kinds).map((_, i) => ({color: i, bump: 0, shake: 0, caught: 0}));
   for (let i = bins.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [bins[i], bins[j]] = [bins[j], bins[i]];
   }
-  winds = Array.from({length: 4 + n * 2}, (_, i) => makeWind(i % kinds, 1));
+  winds = [];
+  for (let i = 0; i < 4 + n * 2; i++) winds.push(makeWind(i % kinds, 1));
   const count = Math.min(4, n);
   clouds = Array.from({length: count}, (_, i) => ({
-    x: homeW() + (W - homeW() - binW()) * (i + .5) / count, y: H * .3,
+    x: homeW() + (W - homeW() - binW()) * (i + .5) / count, y: sky(.3), look: i,
     dir: i % 2 ? -1 : 1, speed: rand(34, 48) + n * 5, base: rand(.2, .42), phase: rand(0, 7)}));
+  most = winds.length;
+  paintBackdrop();
   mode = 'play';
   $('card').hidden = true;
   updateHud();
@@ -165,31 +184,32 @@ function shatter(w) {
 function land(w) {
   w.state = 'idle';
   if (w.x < W - binW()) return;          // let go in the open sky: it drifts home
-  const bin = bins[clamp(Math.floor(w.y / (ground() / bins.length)), 0, bins.length - 1)];
+  const bin = bins[clamp(Math.floor((w.y - roof) / (ground() - roof) * bins.length), 0, bins.length - 1)];
   if (bin.color !== w.color) {
     bin.shake = .4; w.safe = true;
-    note('Wrong bin', W - binW() - 40, w.y - 20);
+    note('Wrong jar', W - binW() - 40, w.y - 20);
     sfx.wrong();
     return;
   }
   winds.splice(winds.indexOf(w), 1);
-  bin.bump = 1;
+  bin.bump = 1; bin.caught++;
+  makeStar(w);
   burst(w.x, w.y, COLORS[w.color].fill, 8);
   sfx.sort();
   if (++batch === BATCH) {
-    batch = 0; clock = SECONDS;
-    if (winds.length) note('5 sorted! New minute', W / 2, 60);
+    batch = 0; clock = SECONDS; group++;
+    if (winds.length) note('5 sorted! New minute', W / 2, roof + 50);
   }
   if (!winds.length) {
     mode = 'clear';
     sfx.clear();
-    showCard('Sky cleared!', `You sorted all the wind in level ${level}. The next sky has more wind${level < 4 ? ' and another rain cloud' : ' and faster clouds'}.`, `Play level ${level + 1}`);
+    showCard('Sky cleared!', `Level ${level} is done. Look up: ${stars.length + flying.length} ${stars.length + flying.length === 1 ? 'star' : 'stars'} so far, one for every wind you caught.\n\nThe next sky has more wind${level < 4 ? ' and another rain cloud' : ' and faster clouds'}.`, `Play level ${level + 1}`);
   }
 }
 
 function doubleWind() {
   winds.push(...winds.map(w => makeWind(w.color, w.size)));
-  clock = SECONDS; batch = 0;
+  clock = SECONDS; batch = 0; group++;
   note('Too slow! The wind doubled', W / 2, H / 2);
   sfx.double();
   checkFull();
@@ -213,7 +233,7 @@ function step(dt) {
     c.x += c.dir * c.speed * dt;
     if (c.x < lo) { c.x = lo; c.dir = 1; }
     if (c.x > hi) { c.x = hi; c.dir = -1; }
-    c.y = H * (c.base + .12 * Math.sin(time * .45 + c.phase));
+    c.y = sky(c.base + .12 * Math.sin(time * .45 + c.phase));
   }
   for (const w of [...winds]) {
     if (mode !== 'play') return;         // the level ended partway through
@@ -235,22 +255,31 @@ function step(dt) {
 
 function animate(dt) {
   for (const b of bins) { b.bump = Math.max(0, b.bump - dt * 3); b.shake = Math.max(0, b.shake - dt); }
-  for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; }
+  for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 40 * dt; p.life -= dt; }
   for (const n of notes) { n.y -= 22 * dt; n.life -= dt; }
+  drift += calm ? 0 : dt;
+  most = Math.max(most, winds.length);
+  light += ((mode === 'clear' ? 1 : .75 * (1 - winds.length / most)) - light) * Math.min(1, dt * .8);
+  for (const f of flying) f.age += dt / 2.2;
+  for (const f of flying) if (f.age >= 1) stars.push(f.star);
+  flying = flying.filter(f => f.age < 1);
+  if (stars.length > 300) stars.splice(0, stars.length - 300);
+  winds.forEach(w => flow(w, dt));
+  hum(dt);
   bits = bits.filter(p => p.life > 0);
   notes = notes.filter(n => n.life > 0);
 }
 
 function burst(x, y, fill, n) {
   if (calm) return;
-  for (let i = 0; i < n; i++) bits.push({x, y, vx: rand(-190, 190), vy: rand(-220, 60), r: rand(3, 7), life: rand(.3, .7), fill});
+  for (let i = 0; i < n; i++) bits.push({x, y, vx: rand(-110, 110), vy: rand(-120, 70), r: rand(6, 15), life: rand(.6, 1.5), fill});
 }
-function note(text, x, y) { notes.push({text, x, y: Math.max(40, y), life: 1.7}); }
+function note(text, x, y) { notes.push({text, x, y: Math.max(roof + 30, y), life: 2}); }
 
 // ---- Dragging (works with several fingers at once) ----
 function toWorld(e) {
   const box = canvas.getBoundingClientRect();
-  return {x: clamp((e.clientX - box.left) / scale, 12, W - 12), y: clamp((e.clientY - box.top) / scale, 20, ground())};
+  return {x: clamp((e.clientX - box.left) / scale, 12, W - 12), y: clamp((e.clientY - box.top) / scale, roof, ground())};
 }
 canvas.addEventListener('pointerdown', e => {
   if (mode !== 'play' || e.button) return;
@@ -279,30 +308,217 @@ canvas.addEventListener('pointercancel', e => {
   if (w) { w.state = 'idle'; w.pointer = null; }
 });
 
-// ---- Drawing ----
+// ---- The scenery ----
+// Each level has its own evening: sky from top to horizon, far hills, near hills, and the glow.
+const EVENINGS = [
+  {sky: ['#0d1a45', '#31508a', '#a8708f', '#ffb888'], far: '#9b7093', near: '#1b2550', glow: '#ffc58a'},
+  {sky: ['#050b24', '#0f2a55', '#22667c', '#8fd0b8'], far: '#2f6c80', near: '#0a1a38', glow: '#a9ffd8', aurora: true},
+  {sky: ['#261339', '#6b2c55', '#cf5f55', '#ffca80'], far: '#9c4a5c', near: '#26132f', glow: '#ffb060'},
+  {sky: ['#1c2a5e', '#5a6fae', '#d59dba', '#ffe0ba'], far: '#a08fb8', near: '#232c57', glow: '#ffd9b8'},
+];
+const evening = () => EVENINGS[(level - 1) % EVENINGS.length];
+const TAU = Math.PI * 2;
+let glowLayer = null, blades = [], flies = [];
+const glows = {}, cloudArt = {};
+
+function layer(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+function mix(a, b, t) {
+  const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = n(a), q = n(b);
+  return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// Soft light is painted once and reused, so it stays fast on phones.
+function glow(x, y, r, color, alpha = 1, on = g) {
+  if (!glows[color]) {
+    const c = glows[color] = layer(128, 128), b = c.getContext('2d'), f = b.createRadialGradient(64, 64, 0, 64, 64, 64);
+    f.addColorStop(0, color); f.addColorStop(.25, color + '88'); f.addColorStop(.6, color + '22'); f.addColorStop(1, color + '00');
+    b.fillStyle = f; b.fillRect(0, 0, 128, 128);
+  }
+  on.globalAlpha = clamp(alpha, 0, 1);
+  on.drawImage(glows[color], x - r, y - r, r * 2, r * 2);
+  on.globalAlpha = 1;
+}
+const shore = () => H * .8;
+const meadow = x => H - 58 - 20 * Math.sin(x / 190 + 1.1) - 5 * Math.sin(x / 47);
+const sunX = () => W * .5;
+
 function paintBackdrop() {
-  backdrop = document.createElement('canvas');
-  backdrop.width = canvas.width; backdrop.height = canvas.height;
+  const e = evening(), y0 = shore();
+  backdrop = layer(canvas.width, canvas.height);
   const b = backdrop.getContext('2d');
   b.scale(canvas.width / W, canvas.height / H);
-  const sky = b.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#ffb391'); sky.addColorStop(1, '#fff0cf');
-  b.fillStyle = sky; b.fillRect(0, 0, W, H);
-  b.fillStyle = '#ffe3b8'; b.beginPath(); b.arc(W * .47, H * .62, 170, 0, 7); b.fill();
-  b.fillStyle = '#fff6df'; b.beginPath(); b.arc(W * .47, H * .62, 118, 0, 7); b.fill();
-  const hill = (fill, top, a, f, o) => {
-    b.fillStyle = fill; b.beginPath(); b.moveTo(0, H);
-    for (let x = 0; x <= W + 8; x += 8) b.lineTo(x, H - top - a * Math.sin(x / f + o));
-    b.lineTo(W + 8, H); b.fill();
+  // the same scatter every time, so resizing doesn't move the sky
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  let f = b.createLinearGradient(0, 0, 0, y0);
+  e.sky.forEach((c, i) => f.addColorStop([0, .38, .74, 1][i], c));
+  b.fillStyle = f; b.fillRect(0, 0, W, H);
+  for (let i = 0; i < 150; i++) {
+    const v = rnd() ** 1.6;
+    b.globalAlpha = (1 - v) * (.2 + rnd() * .6); b.fillStyle = '#fff';
+    b.beginPath(); b.arc(rnd() * W, v * y0 * .7, .4 + rnd() * .9, 0, TAU); b.fill();
+  }
+  b.globalAlpha = 1;
+  // long thin clouds catching the last light
+  for (let i = 0; i < 16; i++) {
+    const x = rnd() * W, y = y0 * (.5 + rnd() * .38), w = 90 + rnd() * 240;
+    b.save(); b.translate(x, y); b.scale(1, .045 + rnd() * .04);
+    glow(0, 0, w, i % 3 ? e.glow : e.far, .42, b); b.restore();
+  }
+  glow(sunX(), y0 - 26, 300, e.glow, .75, b);
+  b.fillStyle = mix(e.glow, '#ffffff', .65); b.beginPath(); b.arc(sunX(), y0 - 30, 38, 0, TAU); b.fill();
+  // mountains, paler the farther away they are
+  const ridge = (base, tall, len, off, color) => {
+    f = b.createLinearGradient(0, base - tall * 1.6, 0, y0);
+    f.addColorStop(0, color); f.addColorStop(1, mix(color, e.sky[3], .5));
+    b.fillStyle = f; b.beginPath(); b.moveTo(0, y0);
+    for (let x = 0; x <= W + 4; x += 4) {
+      const n = Math.sin(x / len + off) + .5 * Math.sin(x / len * 2.3 + off * 3) + .16 * Math.sin(x / len * 6.1 + off) + .07 * Math.sin(x / len * 15 + off);
+      const dip = 1 - .72 * Math.exp(-(((x - sunX()) / 150) ** 2));   // a valley for the sun
+      b.lineTo(x, base - tall * (.55 + n * .45) * dip);
+    }
+    b.lineTo(W + 4, y0); b.fill();
   };
-  hill('#f3b59a', 130, 34, 130, .5);
-  hill('#cf8d97', 84, 24, 90, 2);
-  hill('#80608f', 42, 12, 120, 4);
+  ridge(y0 - 26, 96, 150, .4, mix(e.far, e.sky[2], .55));
+  ridge(y0 - 12, 70, 105, 2.2, e.far);
+  ridge(y0 - 2, 40, 80, 4.4, mix(e.far, e.near, .5));
+  // the lake holds the sky upside down
+  f = b.createLinearGradient(0, y0, 0, H);
+  f.addColorStop(0, mix(e.sky[3], e.far, .3)); f.addColorStop(.45, mix(e.sky[2], e.near, .35)); f.addColorStop(1, e.near);
+  b.fillStyle = f; b.fillRect(0, y0, W, H - y0);
+  b.save(); b.translate(sunX(), y0); b.scale(.34, 1); glow(0, 0, 130, mix(e.glow, '#ffffff', .4), .9, b); b.restore();
+  b.save(); b.translate(W / 2, y0); b.scale(W / 260, .09); glow(0, 0, 260, e.sky[3], .7, b); b.restore();
+  // the near hill
+  f = b.createLinearGradient(0, H - 90, 0, H);
+  f.addColorStop(0, e.near); f.addColorStop(1, mix(e.near, '#000000', .45));
+  b.fillStyle = f; b.beginPath(); b.moveTo(0, H);
+  for (let x = 0; x <= W + 6; x += 6) b.lineTo(x, meadow(x));
+  b.lineTo(W + 6, H); b.fill();
+  // the light that returns as you clear the sky
+  glowLayer = layer(canvas.width / 4, canvas.height / 4);
+  const l = glowLayer.getContext('2d');
+  l.scale(glowLayer.width / W, glowLayer.height / H);
+  l.save(); l.translate(sunX(), y0 - 30); l.scale(Math.max(1, W / H), 1); glow(0, 0, H * .95, e.glow, .8, l); l.restore();
+  l.translate(sunX(), y0 - 30);
+  for (let i = 0; i < 11; i++) {
+    const a = Math.PI + (i + .5) / 11 * Math.PI, r = Math.hypot(W, H);
+    f = l.createRadialGradient(0, 0, 20, 0, 0, r * .7);
+    f.addColorStop(0, e.glow + '40'); f.addColorStop(1, e.glow + '00');
+    l.fillStyle = f; l.beginPath(); l.moveTo(0, 0); l.arc(0, 0, r, a - .05 - (i % 3) * .02, a + .05); l.fill();
+  }
 }
 
+function plantMeadow() {
+  blades = Array.from({length: Math.round(W / 2.4)}, () => {
+    const x = rand(0, W);
+    return {x, y: meadow(x) + rand(0, 26), h: rand(10, 30), bloom: Math.random() < .09 ? COLORS[Math.floor(rand(0, 6))].fill : null};
+  });
+  flies = Array.from({length: 16}, () => ({x: rand(0, W), y: rand(H - 130, H - 20), p: rand(0, 7)}));
+}
+
+const gust = x => Math.sin(x / 120 - drift * 1.5) * .5 + Math.sin(x / 43 - drift * 2.3) * .22;
+
+function drawMeadow() {
+  const near = evening().near, tone = mix(near, evening().far, .3);
+  g.strokeStyle = tone; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath();
+  for (const b of blades) {
+    const lean = (.55 + gust(b.x)) * b.h * .75;
+    g.moveTo(b.x, b.y); g.quadraticCurveTo(b.x, b.y - b.h * .6, b.x + lean, b.y - b.h);
+  }
+  g.stroke();
+  for (const b of blades) if (b.bloom) {
+    const x = b.x + (.55 + gust(b.x)) * b.h * .75;
+    glow(x, b.y - b.h, 9, b.bloom, .5);
+    g.fillStyle = b.bloom; g.beginPath(); g.arc(x, b.y - b.h, 1.9, 0, TAU); g.fill();
+  }
+  for (const f of flies) {
+    glow(f.x + 26 * Math.sin(drift * .3 + f.p), f.y + 14 * Math.sin(drift * .5 + f.p * 2), 11, '#ffe9a0', .45 + .45 * Math.sin(drift * 1.4 + f.p));
+  }
+}
+
+// Someone small, watching the wind with their dog.
+function drawWatcher() {
+  const x = homeW() * .8, y = meadow(x) + 3, ink = mix(evening().near, '#000000', .5), e = evening();
+  g.save(); g.translate(x, y); g.scale(1.15, 1.15);
+  glow(15, -16, 40, '#ffd58a', .6);
+  g.strokeStyle = g.fillStyle = ink; g.lineCap = g.lineJoin = 'round';
+  g.lineWidth = 3.4; g.beginPath(); g.moveTo(-3, -14); g.lineTo(-3.5, 0); g.moveTo(3, -14); g.lineTo(3.5, 0); g.stroke();
+  g.beginPath(); g.moveTo(-3.5, -35); g.quadraticCurveTo(0, -38, 3.5, -35);
+  g.quadraticCurveTo(6, -22, 8, -11); g.quadraticCurveTo(0, -8, -9, -11 + gust(x)); g.quadraticCurveTo(-6, -24, -3.5, -35); g.fill();
+  g.lineWidth = 2.6; g.beginPath(); g.moveTo(3, -32); g.quadraticCurveTo(9, -27, 14, -24); g.stroke();   // arm
+  g.beginPath(); g.arc(.6, -42, 5.4, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(4, -47); g.quadraticCurveTo(-8, -50, -7, -36); g.lineTo(-1, -38); g.fill();       // hair
+  g.lineWidth = 1; g.beginPath(); g.moveTo(14, -24); g.lineTo(15, -20); g.stroke();
+  g.fillStyle = '#ffe9b0'; g.beginPath(); g.ellipse(15, -16, 3, 4.2, 0, 0, TAU); g.fill();                   // lantern
+  g.strokeStyle = '#ff6b6b'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(3, -36); g.lineTo(-3, -36);          // scarf
+  g.bezierCurveTo(-10, -38 + gust(x) * 6, -15, -31 + gust(x + 60) * 7, -25, -35 + gust(x + 120) * 9); g.stroke();
+  g.translate(-24, 1); g.fillStyle = g.strokeStyle = ink;                                                    // dog
+  g.beginPath(); g.moveTo(-7, 0); g.quadraticCurveTo(-8, -11, 1, -15); g.lineTo(5, -13); g.lineTo(5, 0); g.fill();
+  g.beginPath(); g.ellipse(4, -17, 5, 3.8, -.25, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(1, -19); g.lineTo(0, -25); g.lineTo(5, -20); g.fill();
+  g.lineWidth = 2.2; g.beginPath(); g.moveTo(-6, -1); g.quadraticCurveTo(-13, -2, -13, -7 + gust(x) * 3); g.stroke();
+  g.restore();
+}
+
+function drawAurora() {
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 3; k++) {
+    const c = ['#3dffb0', '#4ab8ff', '#b07aff'][k], y = H * (.2 + k * .07);
+    for (let x = -20; x < W + 40; x += 26) {
+      const a = .1 + .08 * Math.sin(x / 90 + drift * .4 + k * 2);
+      const yy = y + 34 * Math.sin(x / 170 + drift * .16 + k) + 12 * Math.sin(x / 60 - drift * .2);
+      g.save(); g.translate(x, yy); g.scale(.34, 1); glow(0, 0, 112, c, a); g.restore();
+    }
+  }
+  g.restore();
+}
+
+function drawWater() {
+  const y0 = shore();
+  g.strokeStyle = mix(evening().glow, '#ffffff', .5); g.lineWidth = 1.3; g.lineCap = 'round';
+  for (let i = 0; i < 44; i++) {
+    const v = (i * .618) % 1, y = y0 + 3 + v * (H - y0 - 40), spread = 26 + v * 90;
+    const x = sunX() + Math.sin(i * 12.9 + drift * .12) * spread, l = 4 + v * 15;
+    g.globalAlpha = clamp(.3 + .5 * Math.sin(drift * 1.7 + i * 2.1), 0, .75);
+    if (y < meadow(x)) { g.beginPath(); g.moveTo(x - l, y); g.lineTo(x + l, y); g.stroke(); }
+  }
+  g.globalAlpha = 1;
+}
+
+// ---- The stars you have made ----
+function makeStar(w) {
+  const before = [...stars, ...flying.map(f => f.star)].filter(s => s.group === group).pop();
+  const top = roof / H + .03, star = {group, color: w.color, turn: rand(0, TAU), u: rand(.16, .78), v: rand(top + .04, .4)};
+  for (let tries = 0; before && tries < 30; tries++) {      // wander on, staying inside the sky
+    star.turn = before.turn + rand(-.9, .9) * (1 + tries / 6);
+    const far = rand(38, 66);
+    star.u = before.u + Math.cos(star.turn) * far / W; star.v = before.v + Math.sin(star.turn) * far / H;
+    if (star.u > .05 && star.u < .82 && star.v > top && star.v < .48) break;
+  }
+  star.u = clamp(star.u, .05, .82); star.v = clamp(star.v, top, .48);
+  flying.push({x: w.x, y: w.y, age: 0, star});
+}
+
+function drawStars() {
+  g.strokeStyle = '#fff3df'; g.lineWidth = 1; g.globalAlpha = .34; g.beginPath();
+  for (let i = 1; i < stars.length; i++) if (stars[i].group === stars[i - 1].group) {
+    g.moveTo(stars[i - 1].u * W, stars[i - 1].v * H); g.lineTo(stars[i].u * W, stars[i].v * H);
+  }
+  g.stroke(); g.globalAlpha = 1;
+  stars.forEach((s, i) => {
+    const x = s.u * W, y = s.v * H, t = .75 + .25 * Math.sin(drift * 1.6 + i * 1.7);
+    glow(x, y, 13 * t, COLORS[s.color].fill, .85);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 1.7, 0, TAU); g.fill();
+  });
+  for (const f of flying) for (let k = 0; k < 9; k++) {
+    const t = clamp(f.age - k * .02, 0, 1), q = t * t * (3 - 2 * t);
+    const x = f.x + (f.star.u * W - f.x) * q - Math.sin(q * Math.PI) * 50, y = f.y + (f.star.v * H - f.y) * q;
+    glow(x, y, 17 - k * 1.5, COLORS[f.star.color].fill, .8 - k * .08);
+  }
+}
+
+// ---- Drawing the wind, the rain and the jars ----
 function markPath(kind, r) {
   g.beginPath();
-  if (kind === 'circle') g.arc(0, 0, r * .85, 0, 7);
+  if (kind === 'circle') g.arc(0, 0, r * .85, 0, TAU);
   else if (kind === 'square') g.rect(-r * .8, -r * .8, r * 1.6, r * 1.6);
   else if (kind === 'plus') {
     const t = r * .34;
@@ -310,102 +526,183 @@ function markPath(kind, r) {
   } else {
     const points = {triangle: 3, diamond: 4, star: 10}[kind];
     for (let i = 0; i < points; i++) {
-      const a = -Math.PI / 2 + i * 2 * Math.PI / points, q = kind === 'star' && i % 2 ? r * .48 : r * 1.1;
+      const a = -Math.PI / 2 + i * TAU / points, q = kind === 'star' && i % 2 ? r * .48 : r * 1.1;
       g.lineTo(Math.cos(a) * q, Math.sin(a) * q);
     }
   }
   g.closePath(); g.fill();
 }
 
-function drawWind(w) {
-  const c = COLORS[w.color], sway = calm ? 0 : Math.sin(time * 4 + w.phase) * 3;
-  g.save();
-  g.translate(w.x, w.y); g.scale(w.size, w.size);
-  if (w.state === 'held') g.scale(1.14, 1.14);
-  g.lineCap = 'round';
-  const tails = () => {
-    g.beginPath();
-    g.moveTo(-8, -13); g.quadraticCurveTo(-26, -13 + sway, -38, -15);
-    g.moveTo(-10, 1); g.quadraticCurveTo(-32, 1 - sway, -50, 3);
-    g.moveTo(-6, 14); g.quadraticCurveTo(-22, 14 + sway, -34, 15);
-    g.moveTo(-2, -19); g.arc(4, -27, 9, 2.2, 6.6);          // the curl on top
-    g.stroke();
-  };
-  g.strokeStyle = INK; g.lineWidth = 12; tails();
-  g.fillStyle = INK; g.beginPath(); g.arc(4, 0, 25, 0, 7); g.fill();
-  g.strokeStyle = c.fill; g.lineWidth = 6; tails();
-  g.fillStyle = c.fill; g.beginPath(); g.arc(4, 0, 21.5, 0, 7); g.fill();
-  g.fillStyle = INK;
-  g.beginPath(); g.arc(-1, -7, 2.9, 0, 7); g.arc(13, -7, 2.9, 0, 7); g.fill();
-  g.translate(6, 7); markPath(c.mark, 7);
-  g.restore();
-  if (w.safe || w.grace) {
-    g.strokeStyle = INK; g.lineWidth = 2; g.setLineDash([5, 6]);
-    g.beginPath(); g.arc(w.x, w.y, radius(w) + 12, 0, 7); g.stroke(); g.setLineDash([]);
+// A wind's tail is a chain of points, each one following the point ahead of it.
+const LINKS = 13;
+function flow(w, dt) {
+  const gap = 7.5 * w.size;
+  w.tail ??= Array.from({length: LINKS}, (_, i) => ({x: w.x - i * gap, y: w.y}));
+  w.tail[0].x = w.x; w.tail[0].y = w.y;
+  for (let i = 1; i < LINKS; i++) {
+    const a = w.tail[i - 1], p = w.tail[i];
+    p.x -= 60 * dt;
+    p.y += (Math.sin(drift * 2.6 - i * .55 + w.phase) * 26 + (a.y - p.y) * 1.5) * dt;
+    const dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy) || 1;
+    if (d > gap) { p.x = a.x + dx / d * gap; p.y = a.y + dy / d * gap; }
   }
+}
+
+function ribbon(w, width, offset, wave) {
+  const t = w.tail, up = [], down = [];
+  for (let i = 0; i < LINKS; i++) {
+    const a = t[Math.max(0, i - 1)], b = t[Math.min(LINKS - 1, i + 1)], d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d, k = i / (LINKS - 1);
+    const o = (offset * Math.sin(k * 2.6) + Math.sin(k * 7 - drift * 2.2 + wave + w.phase) * 6 * k) * w.size;
+    const h = width * w.size * (1 - k) ** .8 * (.55 + .45 * Math.abs(Math.cos(k * 4 + wave + drift * .7)));
+    up.push([t[i].x + nx * (o + h), t[i].y + ny * (o + h)]);
+    down.unshift([t[i].x + nx * (o - h), t[i].y + ny * (o - h)]);
+  }
+  const all = [...up, ...down];
+  g.beginPath(); g.moveTo(...all[0]);
+  for (let i = 1; i < all.length - 1; i++) g.quadraticCurveTo(...all[i], (all[i][0] + all[i + 1][0]) / 2, (all[i][1] + all[i + 1][1]) / 2);
+  g.closePath(); g.fill();
+}
+
+function drawWind(w) {
+  if (!w.tail) flow(w, 0);
+  const c = COLORS[w.color], held = w.state === 'held', r = 15 * w.size * (held ? 1.15 : 1);
+  glow(w.x, w.y, 58 * w.size * (held ? 1.4 : 1), c.fill, .75);
+  const end = w.tail[LINKS - 1], f = g.createLinearGradient(w.x, w.y, end.x + .01, end.y);
+  f.addColorStop(0, c.fill); f.addColorStop(.55, c.fill + 'c0'); f.addColorStop(1, c.fill + '00');
+  g.fillStyle = f;
+  g.globalAlpha = .42; ribbon(w, 10, 15, 0); ribbon(w, 10, -15, 2.4);
+  g.globalAlpha = .92; ribbon(w, 9, 0, 4.2);
+  g.globalAlpha = 1;
+  const heart = g.createRadialGradient(w.x, w.y, 0, w.x, w.y, r * 1.3);
+  heart.addColorStop(0, mix(c.fill, '#ffffff', .75)); heart.addColorStop(.6, c.fill); heart.addColorStop(1, c.fill + '00');
+  g.fillStyle = heart; g.beginPath(); g.arc(w.x, w.y, r * 1.3, 0, TAU); g.fill();
+  g.save(); g.translate(w.x, w.y); g.fillStyle = NIGHT; markPath(c.mark, r * .5); g.restore();
+  if (w.safe || w.grace) {
+    g.strokeStyle = '#fff3df'; g.lineWidth = 1.5; g.setLineDash([2, 6]); g.lineCap = 'round';
+    g.beginPath(); g.arc(w.x, w.y, r + 9, 0, TAU); g.stroke(); g.setLineDash([]);
+  }
+}
+
+let veil = null;
+function rainVeil() {
+  if (veil) return veil;
+  veil = layer(128, 128);
+  const b = veil.getContext('2d');
+  let f = b.createLinearGradient(0, 0, 128, 0);
+  f.addColorStop(0, '#1d285800'); f.addColorStop(.14, '#1d2858a0'); f.addColorStop(.86, '#1d2858a0'); f.addColorStop(1, '#1d285800');
+  b.fillStyle = f; b.fillRect(0, 0, 128, 128);
+  b.globalCompositeOperation = 'destination-in';
+  f = b.createLinearGradient(0, 0, 0, 128);
+  f.addColorStop(0, '#000'); f.addColorStop(.6, '#000000b0'); f.addColorStop(1, '#00000000');
+  b.fillStyle = f; b.fillRect(0, 0, 128, 128);
+  return veil;
 }
 
 function drawRain(c) {
   const h = cloudHalf(), end = ground() + 12;
-  g.fillStyle = '#4a4a9a38'; g.fillRect(c.x - h, c.y, h * 2, end - c.y);
-  g.strokeStyle = '#45459a'; g.lineWidth = 3; g.lineCap = 'round';
+  g.drawImage(rainVeil(), c.x - h, c.y, h * 2, end - c.y);
+  g.strokeStyle = '#d5e4ff'; g.lineWidth = 1.3; g.lineCap = 'round'; g.globalAlpha = .7;
   g.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const x = c.x - h + (i + .5) * h / 4;
-    for (let y = c.y + 20 + (time * 330 + i * 47) % 70; y < end - 16; y += 70) { g.moveTo(x, y); g.lineTo(x, y + 15); }
+  for (let i = 0; i < 15; i++) {
+    const x = c.x - h + (i + .5) * h * 2 / 15, fall = 300 + i * 37 % 90;
+    for (let y = c.y + 16 + (time * fall + i * 47) % 84; y < end - 20; y += 84) { g.moveTo(x, y); g.lineTo(x, y + 19); }
   }
   g.stroke();
+  g.beginPath();
+  for (let i = 0; i < 6; i++) {          // rings where the drops land
+    const t = (time * 1.3 + i * .29) % 1, x = c.x - h + ((i * .37 + Math.floor(time * 1.3 + i * .29) * .23) % 1) * h * 2;
+    g.moveTo(x + 10 * t, end - 4); g.ellipse(x, end - 4, 10 * t, 3 * t, 0, 0, TAU);
+  }
+  g.stroke(); g.globalAlpha = 1;
 }
 
+function cloudSprite(look) {
+  const e = evening(), key = look + e.glow;
+  if (cloudArt[key]) return cloudArt[key];
+  const c = cloudArt[key] = layer(520, 330), b = c.getContext('2d');
+  let seed = 31 + look * 97; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const puffs = Array.from({length: 85}, () => {
+    const u = rnd() * 2 - 1, dome = Math.sqrt(1 - u * u * .9);
+    return {x: 260 + u * 165, y: 215 - rnd() * 125 * dome, r: 30 + rnd() * 38 * dome};
+  }).sort((p, q) => p.y - q.y);
+  for (const p of puffs) {
+    const v = clamp((p.y - 85) / 130, 0, 1), tone = mix(mix('#c5cdf0', e.glow, .35), '#29315f', v ** .7);
+    const f = b.createRadialGradient(p.x - p.r * .1, p.y - p.r * .3, 0, p.x, p.y, p.r);
+    f.addColorStop(0, tone + 'e0'); f.addColorStop(.6, tone + '80'); f.addColorStop(1, tone + '00');
+    b.fillStyle = f; b.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+  }
+  return c;
+}
 function drawCloud(c) {
-  const h = cloudHalf();
-  g.save(); g.translate(c.x, c.y); g.scale(h / 80, h / 80);
-  const puffs = [[-58, 2, 27], [-24, -20, 36], [22, -26, 40], [60, 0, 28], [0, 6, 32]];
-  const shape = grow => { g.beginPath(); for (const [x, y, r] of puffs) { g.moveTo(x + r, y); g.arc(x, y, r + grow, 0, 7); } g.fill(); };
-  g.fillStyle = INK; shape(4);
-  g.fillStyle = '#5a5cae'; shape(0);
-  g.fillStyle = '#8183cf';
-  g.beginPath(); g.arc(-28, -28, 20, 0, 7); g.arc(18, -38, 22, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(-16, 0, 8, 0, 7); g.arc(18, 0, 8, 0, 7); g.fill();
-  g.fillStyle = INK; g.beginPath(); g.arc(-14, 2, 4, 0, 7); g.arc(16, 2, 4, 0, 7); g.fill();
-  g.strokeStyle = INK; g.lineWidth = 5; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(-28, -13); g.lineTo(-8, -6); g.moveTo(30, -13); g.lineTo(10, -6);
-  g.moveTo(-7, 20); g.quadraticCurveTo(1, 12, 9, 20); g.stroke();
-  g.restore();
+  const s = cloudHalf() / 165;
+  g.drawImage(cloudSprite(c.look), c.x - 260 * s, c.y - 200 * s, 520 * s, 330 * s);
 }
 
-function drawBin(b, i) {
-  const cell = ground() / bins.length, c = COLORS[b.color];
-  const h = Math.min(cell * .7, 130), w = Math.min(binW() * .78, h * 1.15);
-  g.save();
-  g.translate(W - binW() / 2 + (b.shake ? Math.sin(b.shake * 60) * 6 : 0), cell * (i + .5) + 5);
-  const s = 1 + b.bump * .12; g.scale(s, s);
-  g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = c.fill;
-  g.beginPath(); g.moveTo(-w * .46, -h * .3); g.lineTo(w * .46, -h * .3); g.lineTo(w * .36, h * .5); g.lineTo(-w * .36, h * .5); g.closePath(); g.fill();
-  g.fillStyle = '#2b235026';
-  g.beginPath(); g.moveTo(w * .2, -h * .3); g.lineTo(w * .46, -h * .3); g.lineTo(w * .36, h * .5); g.lineTo(w * .14, h * .5); g.fill();
-  g.beginPath(); g.moveTo(-w * .46, -h * .3); g.lineTo(w * .46, -h * .3); g.lineTo(w * .36, h * .5); g.lineTo(-w * .36, h * .5); g.closePath(); g.stroke();
-  g.fillStyle = INK; g.beginPath(); g.ellipse(0, -h * .32, w * .5, h * .13, 0, 0, 7); g.fill();
-  g.strokeStyle = c.fill; g.lineWidth = 4; g.beginPath(); g.ellipse(0, -h * .32, w * .47, h * .11, 0, 0, 7); g.stroke();
-  g.fillStyle = INK; g.translate(0, h * .15); markPath(c.mark, h * .15);
-  g.restore();
+function drawJars() {
+  const x0 = W - binW() / 2, cell = (ground() - roof) / bins.length;
+  const h = Math.min(cell * .72, 124), w = Math.min(binW() * .66, h * .8);
+  const sway = y => Math.sin(drift * .7 + y / 260) * 3.5;
+  const cord = g.createLinearGradient(0, roof, 0, roof + 40);
+  cord.addColorStop(0, '#fff3df00'); cord.addColorStop(1, '#fff3dfa0');
+  g.strokeStyle = cord; g.lineWidth = 1.4; g.beginPath();
+  bins.forEach((_, i) => {
+    const a = i ? binY(i - 1) + h * .5 : roof, b = binY(i) - h * .43;
+    g.moveTo(x0 + sway(a), a); g.lineTo(x0 + sway(b), b);
+  });
+  g.stroke();
+  bins.forEach((b, i) => {
+    const y = binY(i), c = COLORS[b.color], s = 1 + b.bump * .1;
+    const body = () => {
+      g.beginPath(); g.moveTo(-w * .3, -h * .4); g.bezierCurveTo(-w * .3, -h * .28, -w * .5, -h * .3, -w * .5, -h * .1);
+      g.lineTo(-w * .5, h * .36); g.quadraticCurveTo(-w * .5, h * .5, -w * .32, h * .5); g.lineTo(w * .32, h * .5);
+      g.quadraticCurveTo(w * .5, h * .5, w * .5, h * .36); g.lineTo(w * .5, -h * .1); g.bezierCurveTo(w * .5, -h * .3, w * .3, -h * .28, w * .3, -h * .4); g.closePath();
+    };
+    g.save();
+    g.translate(x0 + sway(y) + (b.shake ? Math.sin(b.shake * 60) * 6 : 0), y); g.rotate(sway(y + 80) * .008); g.scale(s, s);
+    glow(0, 0, h * (.95 + b.bump * .5), c.fill, .45 + b.bump * .5 + Math.min(.2, b.caught * .04));
+    const f = g.createLinearGradient(0, -h * .4, 0, h * .5);
+    f.addColorStop(0, c.fill + '60'); f.addColorStop(1, c.fill + 'd8');
+    g.fillStyle = f; body(); g.fill();
+    g.save(); body(); g.clip();           // the winds you caught, still turning inside
+    for (let k = 0; k < 1 + Math.min(4, b.caught); k++) {
+      const a = drift * (.7 + k * .1) + k * 2.1;
+      g.strokeStyle = '#ffffff48'; g.lineWidth = 3.5; g.lineCap = 'round';
+      g.beginPath(); g.ellipse(0, h * (.36 - k * .09), w * (.4 - k * .02), h * .07, 0, a, a + 2.2); g.stroke();
+    }
+    g.restore();
+    g.strokeStyle = mix(c.fill, '#ffffff', .6); g.lineWidth = 2; body(); g.stroke();
+    g.strokeStyle = '#ffffffb0'; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-w * .37, -h * .06); g.lineTo(-w * .37, h * .2); g.stroke();
+    g.strokeStyle = mix(c.fill, '#ffffff', .7); g.lineWidth = 2.5; g.beginPath(); g.ellipse(0, -h * .41, w * .32, h * .045, 0, 0, TAU); g.stroke();
+    g.fillStyle = NIGHT; g.translate(0, h * .1); markPath(c.mark, h * .13);
+    g.restore();
+  });
 }
 
 function draw() {
   g.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-  if (backdrop) g.drawImage(backdrop, 0, 0, W, H);
+  g.drawImage(backdrop, 0, 0, W, H);
+  if (evening().aurora) drawAurora();
+  drawWater();
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = light * .6;
+  g.drawImage(glowLayer, 0, 0, W, H);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  drawStars();
+  drawMeadow();
+  drawWatcher();
   clouds.forEach(drawRain);
-  bins.forEach(drawBin);
+  drawJars();
   winds.filter(w => w.state === 'idle').forEach(drawWind);
   clouds.forEach(drawCloud);
   winds.filter(w => w.state !== 'idle').forEach(drawWind);
-  for (const p of bits) { g.fillStyle = p.fill; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
-  g.font = '800 25px "Baloo 2","Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
+  for (const p of bits) glow(p.x, p.y, p.r, p.fill, p.life * 1.4);
+  g.font = '600 30px "Cormorant Garamond",Georgia,serif'; g.textAlign = 'center'; g.lineJoin = 'round';
   for (const n of notes) {
     const half = g.measureText(n.text).width / 2 + 10, x = clamp(n.x, half, W - half);
-    g.globalAlpha = Math.min(1, n.life * 2);
-    g.strokeStyle = '#fff6e6'; g.lineWidth = 7; g.strokeText(n.text, x, n.y);
-    g.fillStyle = INK; g.fillText(n.text, x, n.y);
+    g.globalAlpha = Math.min(1, n.life);
+    g.strokeStyle = '#0b1536b0'; g.lineWidth = 6; g.strokeText(n.text, x, n.y);
+    g.fillStyle = '#fff3df'; g.fillText(n.text, x, n.y);
     g.globalAlpha = 1;
   }
 }
@@ -425,32 +722,57 @@ function updateHud() {
   }
 }
 
-// ---- Sound, made in the browser ----
-let audio = null, soundOn = true;
-function tone(from, to, length, type = 'sine', delay = 0, volume = .12) {
-  if (!soundOn || !audio) return;
-  const t = audio.currentTime + delay, o = audio.createOscillator(), v = audio.createGain();
-  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + length);
-  v.gain.setValueAtTime(volume, t); v.gain.exponentialRampToValueAtTime(.001, t + length);
-  o.connect(v).connect(audio.destination); o.start(t); o.stop(t + length);
+// ---- Sound, made in the browser: soft bells with an echo, over a slow hum ----
+let audio = null, master = null, soundOn = true, nextHum = 0, step5 = 0;
+const SCALE = [293.7, 329.6, 370, 440, 493.9, 587.3, 659.3, 740, 880, 987.8];
+function wakeSound() {
+  try {
+    if (!audio) {
+      audio = new AudioContext(); master = audio.createGain();
+      const echo = audio.createDelay(1), back = audio.createGain(), soft = audio.createBiquadFilter();
+      echo.delayTime.value = .42; back.gain.value = .42; soft.type = 'lowpass'; soft.frequency.value = 1500;
+      master.gain.value = soundOn ? 1 : 0;
+      master.connect(audio.destination); master.connect(echo);
+      echo.connect(soft).connect(back).connect(echo); soft.connect(audio.destination);
+    }
+    audio.resume().catch(() => {});
+  } catch { /* play silently */ }
+}
+function bell(f, delay = 0, volume = .1, length = 1.8, rise = .01) {
+  if (!master || !soundOn) return;
+  const t = audio.currentTime + delay;
+  [[1, 1], [2, .25], [3.01, .07]].forEach(([m, v]) => {
+    const o = audio.createOscillator(), a = audio.createGain();
+    o.frequency.value = f * m;
+    a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(volume * v, t + rise); a.gain.exponentialRampToValueAtTime(.0001, t + length);
+    o.connect(a).connect(master); o.start(t); o.stop(t + length);
+  });
+}
+function hum(dt) {
+  if (!master || mode !== 'play' || (nextHum -= dt) > 0) return;
+  nextHum = 5;
+  const root = [73.4, 98, 61.7, 110][step5++ % 4];
+  bell(root * 2, 0, .045, 7, 2.4); bell(root * 3, .4, .025, 6.5, 2.6);
+  bell(SCALE[Math.floor(rand(0, 6))], rand(1, 3), .022, 4, .4);
 }
 const sfx = {
-  sort: () => { tone(420, 840, .18); tone(630, 1260, .2, 'sine', .08); },
-  wrong: () => tone(200, 120, .25, 'square', 0, .05),
-  shatter: () => [1900, 1500, 1100, 800].forEach((f, i) => tone(f, f * .6, .12, 'triangle', i * .04)),
-  double: () => { tone(160, 480, .6, 'sawtooth', 0, .06); tone(240, 720, .6, 'sawtooth', .15, .06); },
-  clear: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .3, 'triangle', i * .11)),
+  sort: () => { bell(SCALE[batch * 2]); bell(SCALE[batch * 2 + 1], .12, .06); },   // climbs as you near 5
+  wrong: () => { bell(196, 0, .08, .8); bell(185, .1, .08, .9); },
+  shatter: () => [1480, 1175, 988, 740, 587].forEach((f, i) => bell(f, i * .06, .05, 1)),
+  double: () => [110, 116.5, 146.8].forEach((f, i) => bell(f, i * .25, .12, 3, .3)),
+  clear: () => [293.7, 440, 587.3, 740, 880, 1174.7].forEach((f, i) => bell(f, i * .2, .09, 3.5)),
 };
 
 // ---- Buttons ----
 $('go').onclick = () => {
-  try { audio ??= new AudioContext(); audio.resume().catch(() => {}); } catch { /* play silently */ }
+  wakeSound();
   if (mode === 'pause') setPause(false);
   else startLevel(mode === 'clear' ? level + 1 : level);
 };
 $('pause').onclick = () => setPause(mode === 'play');
 $('sound').onclick = () => {
   soundOn = !soundOn;
+  if (master) master.gain.setTargetAtTime(soundOn ? 1 : 0, audio.currentTime, .1);
   $('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
   $('sound').setAttribute('aria-pressed', soundOn);
 };
@@ -458,9 +780,13 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'p' && !e.repeat)
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
 
 // ---- Go ----
-let last = 0;
+let last = 0, slow = 0, detail = 2;
 function frame(now) {
   let dt = Math.min(.25, (now - last) / 1000 || 0);
+  slow = clamp(slow + (dt > .024 && dt < .25 ? 1 : -1), 0, 90);
+  if (slow === 90 && detail > .75) {       // slow device: draw fewer pixels
+    detail = Math.max(.75, Math.min(detail, devicePixelRatio || 1) * .75); slow = 0; resize();
+  }
   last = now;
   animate(dt);
   for (; dt > 0 && mode === 'play'; dt -= .02) step(Math.min(dt, .02));
@@ -469,14 +795,17 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function boot(saved) {
+  stars = saved?.stars ?? [];
+  group = stars.reduce((m, s) => Math.max(m, s.group), 0);
   resize();
   startLevel(saved?.level || 1);         // set the scene behind the start card
   mode = 'start'; $('card').hidden = false;
-  new ResizeObserver(resize).observe(canvas);
+  const watch = new ResizeObserver(resize);
+  watch.observe(canvas); watch.observe(document.querySelector('header'));
   requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({level}));
+hot?.snapshot?.(() => ({level, stars}));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 </script>
 </body>
