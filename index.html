@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windcatcher</title>
+<meta name="claude:search" content="Windcatcher is a colour sorting arcade game. You drag coloured puffs of wind across a morning sky into the bin of the same colour, without passing under drifting rain clouds that shatter the wind into smaller pieces. Sort five pieces each minute or the wind doubles.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b2350;--sky:#ffd3b0;--cream:#fff6e6;--red:#d92f3a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--ink);color:var(--ink);font:600 17px/1.4 "Baloo 2","Trebuchet MS",sans-serif;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;padding:8px 16px;color:var(--cream)}
+h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
+header p{margin:0;white-space:nowrap}
+#pips{display:flex;gap:5px}
+#pips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--cream)}
+#pips i.on{background:var(--cream)}
+#clock{font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;padding:5px 10px;border-radius:10px}
+#clock.low{background:var(--red)}
+.btns{margin-left:auto;display:flex;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--cream);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid #ffc42e;outline-offset:2px}
+main{position:relative;flex:1;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#card{position:absolute;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#2b235066}
+#card[hidden]{display:none}
+#card div{width:min(460px,100%);background:var(--cream);border:4px solid var(--ink);border-radius:24px;padding:22px 24px 24px}
+h2{margin:0 0 8px;font-size:clamp(32px,7vw,42px);line-height:1.05;font-weight:800}
+#text{margin:0 0 18px;white-space:pre-line}
+#go{width:100%;min-height:52px;font-size:21px;font-weight:800;color:#fff;background:var(--red)}
+@media(max-width:560px){h1{display:none}header{gap:4px 14px;padding:8px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Windcatcher</h1>
+  <p id="level">Level 1</p>
+  <p id="left">0 left</p>
+  <div id="pips" role="img" aria-label="0 of 5 sorted"><i></i><i></i><i></i><i></i><i></i></div>
+  <p id="clock">1:00</p>
+  <div class="btns"><button id="pause">Pause</button><button id="sound" aria-pressed="true">Sound on</button></div>
+</header>
+<main>
+  <canvas id="game" aria-label="The sky: wind on the left, rain clouds in the middle, coloured bins on the right"></canvas>
+  <section id="card" aria-live="polite"><div>
+    <h2 id="title">Windcatcher</h2>
+    <p id="text">Drag each wind into the bin of the same color.
+
+Be careful! Wind that goes under a rain cloud shatters, and you have to sort every piece. Fly over the cloud or wait for a gap.
+
+Sort 5 pieces before the minute runs out, or the wind doubles.</p>
+    <button id="go">Catch the wind</button>
+  </div></section>
+</main>
+<script>
+// ---- Rules you can tune ----
+const BATCH = 5;          // pieces to sort before the clock runs out
+const SECONDS = 60;       // time for each batch
+const SHARDS = 3;         // pieces a shattered wind breaks into
+const MAX_WIND = 60;      // more than this and the sky is full: game over
+const WIND_SPEED = 1100;  // top speed of a dragged wind
+const COLORS = [
+  {name:'red',    fill:'#ee3b46', mark:'circle'},
+  {name:'blue',   fill:'#2f7df0', mark:'square'},
+  {name:'yellow', fill:'#ffc42e', mark:'triangle'},
+  {name:'green',  fill:'#2fa85a', mark:'diamond'},
+  {name:'purple', fill:'#9a52e0', mark:'plus'},
+  {name:'white',  fill:'#ffffff', mark:'star'},
+];
+const INK = '#2b2350';
+
+const $ = id => document.getElementById(id);
+const canvas = $('game'), g = canvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+let W = 1000, H = 620, scale = 1, backdrop = null;
+let mode = 'start';       // start, play, pause, clear, over
+let level = 1, clock = SECONDS, batch = 0, time = 0;
+let winds = [], clouds = [], bins = [], bits = [], notes = [];
+
+// ---- Layout: wind on the left, clouds in the middle, bins on the right ----
+const homeW = () => W * .2;
+const binW = () => Math.max(116, W * .13);
+const ground = () => H - 34;
+const cloudHalf = () => clamp((W - homeW() - binW()) * .11, 42, 92);
+const radius = w => 30 * w.size;
+const newHome = () => ({x: rand(38, homeW() - 14), y: rand(50, ground() - 46)});
+
+function resize() {
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const oldW = W, oldH = H, dpr = Math.min(devicePixelRatio || 1, 2);
+  scale = Math.min(box.width, box.height) / 620;
+  W = box.width / scale; H = box.height / scale;
+  canvas.width = Math.round(box.width * dpr);
+  canvas.height = Math.round(box.height * dpr);
+  const sx = W / oldW, sy = H / oldH;
+  for (const w of winds) {
+    w.x *= sx; w.y *= sy; w.tx *= sx; w.ty *= sy; w.home.x *= sx; w.home.y *= sy;
+  }
+  for (const c of clouds) { c.x *= sx; c.y *= sy; }
+  paintBackdrop();
+}
+
+// ---- Setting up a level ----
+function makeWind(color, size, x, y) {
+  const home = newHome();
+  return {color, size, x: x ?? home.x, y: y ?? home.y, tx: 0, ty: 0, home,
+    state: 'idle', pointer: null, safe: false, grace: 0, phase: rand(0, 7)};
+}
+
+function startLevel(n) {
+  level = n; clock = SECONDS; batch = 0; bits = []; notes = [];
+  const kinds = Math.min(COLORS.length, 3 + Math.floor((n - 1) / 2));
+  bins = COLORS.slice(0, kinds).map((_, i) => ({color: i, bump: 0, shake: 0}));
+  for (let i = bins.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bins[i], bins[j]] = [bins[j], bins[i]];
+  }
+  winds = Array.from({length: 4 + n * 2}, (_, i) => makeWind(i % kinds, 1));
+  const count = Math.min(4, n);
+  clouds = Array.from({length: count}, (_, i) => ({
+    x: homeW() + (W - homeW() - binW()) * (i + .5) / count, y: H * .3,
+    dir: i % 2 ? -1 : 1, speed: rand(34, 48) + n * 5, base: rand(.2, .42), phase: rand(0, 7)}));
+  mode = 'play';
+  $('card').hidden = true;
+  updateHud();
+}
+
+function showCard(title, text, button) {
+  $('title').textContent = title; $('text').textContent = text; $('go').textContent = button;
+  $('card').hidden = false;
+  $('go').focus({preventScroll: true});
+}
+
+function dropAll() {
+  for (const w of winds) if (w.state === 'held') { w.state = 'idle'; w.pointer = null; }
+}
+
+function setPause(on) {
+  if (on && mode === 'play') {
+    mode = 'pause'; dropAll();
+    showCard('Paused', 'The wind is holding its breath.', 'Keep playing');
+  } else if (!on && mode === 'pause') { mode = 'play'; $('card').hidden = true; }
+}
+
+// ---- What can happen to a wind ----
+function shatter(w) {
+  const pieces = Array.from({length: SHARDS}, () => {
+    const p = makeWind(w.color, Math.max(.5, w.size * .76), w.x + rand(-26, 26), w.y + rand(-26, 26));
+    p.safe = true;      // the rain can't break a new piece until it is home or grabbed
+    return p;
+  });
+  winds.splice(winds.indexOf(w), 1, ...pieces);
+  burst(w.x, w.y, COLORS[w.color].fill, 16);
+  note('Shattered!', w.x, w.y - 30);
+  sfx.shatter();
+  checkFull();
+}
+
+function land(w) {
+  w.state = 'idle';
+  if (w.x < W - binW()) return;          // let go in the open sky: it drifts home
+  const bin = bins[clamp(Math.floor(w.y / (ground() / bins.length)), 0, bins.length - 1)];
+  if (bin.color !== w.color) {
+    bin.shake = .4; w.safe = true;
+    note('Wrong bin', W - binW() - 40, w.y - 20);
+    sfx.wrong();
+    return;
+  }
+  winds.splice(winds.indexOf(w), 1);
+  bin.bump = 1;
+  burst(w.x, w.y, COLORS[w.color].fill, 8);
+  sfx.sort();
+  if (++batch === BATCH) {
+    batch = 0; clock = SECONDS;
+    if (winds.length) note('5 sorted! New minute', W / 2, 60);
+  }
+  if (!winds.length) {
+    mode = 'clear';
+    sfx.clear();
+    showCard('Sky cleared!', `You sorted all the wind in level ${level}. The next sky has more wind${level < 4 ? ' and another rain cloud' : ' and faster clouds'}.`, `Play level ${level + 1}`);
+  }
+}
+
+function doubleWind() {
+  winds.push(...winds.map(w => makeWind(w.color, w.size)));
+  clock = SECONDS; batch = 0;
+  note('Too slow! The wind doubled', W / 2, H / 2);
+  sfx.double();
+  checkFull();
+}
+
+function checkFull() {
+  if (winds.length <= MAX_WIND || mode !== 'play') return;
+  mode = 'over'; dropAll();
+  showCard('The sky is full!', `There are ${winds.length} pieces of wind and no room left. You reached level ${level}.`, `Try level ${level} again`);
+}
+
+// ---- Moving everything ----
+function underRain(w) {
+  return clouds.some(c => Math.abs(w.x - c.x) < cloudHalf() + radius(w) * .2 && w.y > c.y);
+}
+
+function step(dt) {
+  time += dt;
+  const lo = homeW() + cloudHalf() + 14, hi = W - binW() - cloudHalf() - 14;
+  for (const c of clouds) {
+    c.x += c.dir * c.speed * dt;
+    if (c.x < lo) { c.x = lo; c.dir = 1; }
+    if (c.x > hi) { c.x = hi; c.dir = -1; }
+    c.y = H * (c.base + .12 * Math.sin(time * .45 + c.phase));
+  }
+  for (const w of [...winds]) {
+    if (mode !== 'play') return;         // the level ended partway through
+    w.grace = Math.max(0, w.grace - dt);
+    const moving = w.state !== 'idle';
+    const tx = moving ? w.tx : w.home.x + 7 * Math.sin(time + w.phase);
+    const ty = moving ? w.ty : w.home.y + 9 * Math.sin(time * 1.3 + w.phase);
+    const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
+    const go = Math.min(d, d * (moving ? 16 : 3) * dt, (moving ? WIND_SPEED : 260) * dt);
+    if (d > .01) { w.x += dx / d * go; w.y += dy / d * go; }
+    if (!moving && w.x < homeW()) w.safe = false;
+    if (!w.safe && !w.grace && underRain(w)) { shatter(w); continue; }
+    if (w.state === 'landing' && d < 8) land(w);
+  }
+  if (mode !== 'play') return;
+  clock -= dt;
+  if (clock <= 0) doubleWind();
+}
+
+function animate(dt) {
+  for (const b of bins) { b.bump = Math.max(0, b.bump - dt * 3); b.shake = Math.max(0, b.shake - dt); }
+  for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; }
+  for (const n of notes) { n.y -= 22 * dt; n.life -= dt; }
+  bits = bits.filter(p => p.life > 0);
+  notes = notes.filter(n => n.life > 0);
+}
+
+function burst(x, y, fill, n) {
+  if (calm) return;
+  for (let i = 0; i < n; i++) bits.push({x, y, vx: rand(-190, 190), vy: rand(-220, 60), r: rand(3, 7), life: rand(.3, .7), fill});
+}
+function note(text, x, y) { notes.push({text, x, y: Math.max(40, y), life: 1.7}); }
+
+// ---- Dragging (works with several fingers at once) ----
+function toWorld(e) {
+  const box = canvas.getBoundingClientRect();
+  return {x: clamp((e.clientX - box.left) / scale, 12, W - 12), y: clamp((e.clientY - box.top) / scale, 20, ground())};
+}
+canvas.addEventListener('pointerdown', e => {
+  if (mode !== 'play' || e.button) return;
+  const p = toWorld(e);
+  let best = null, bestD = Infinity;
+  for (const w of winds) {
+    const d = Math.hypot(w.x - p.x, w.y - p.y);
+    if (w.state !== 'held' && d < Math.max(40, radius(w) + 14) && d < bestD) { best = w; bestD = d; }
+  }
+  if (!best) return;
+  canvas.setPointerCapture(e.pointerId);
+  if (best.safe) { best.safe = false; best.grace = .8; }
+  Object.assign(best, {state: 'held', pointer: e.pointerId, tx: p.x, ty: p.y});
+  winds.push(...winds.splice(winds.indexOf(best), 1));   // draw it on top
+});
+canvas.addEventListener('pointermove', e => {
+  const w = winds.find(w => w.pointer === e.pointerId);
+  if (w) { const p = toWorld(e); w.tx = p.x; w.ty = p.y; }
+});
+canvas.addEventListener('pointerup', e => {
+  const w = winds.find(w => w.pointer === e.pointerId);
+  if (w) { w.state = 'landing'; w.pointer = null; }
+});
+canvas.addEventListener('pointercancel', e => {
+  const w = winds.find(w => w.pointer === e.pointerId);
+  if (w) { w.state = 'idle'; w.pointer = null; }
+});
+
+// ---- Drawing ----
+function paintBackdrop() {
+  backdrop = document.createElement('canvas');
+  backdrop.width = canvas.width; backdrop.height = canvas.height;
+  const b = backdrop.getContext('2d');
+  b.scale(canvas.width / W, canvas.height / H);
+  const sky = b.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#ffb391'); sky.addColorStop(1, '#fff0cf');
+  b.fillStyle = sky; b.fillRect(0, 0, W, H);
+  b.fillStyle = '#ffe3b8'; b.beginPath(); b.arc(W * .47, H * .62, 170, 0, 7); b.fill();
+  b.fillStyle = '#fff6df'; b.beginPath(); b.arc(W * .47, H * .62, 118, 0, 7); b.fill();
+  const hill = (fill, top, a, f, o) => {
+    b.fillStyle = fill; b.beginPath(); b.moveTo(0, H);
+    for (let x = 0; x <= W + 8; x += 8) b.lineTo(x, H - top - a * Math.sin(x / f + o));
+    b.lineTo(W + 8, H); b.fill();
+  };
+  hill('#f3b59a', 130, 34, 130, .5);
+  hill('#cf8d97', 84, 24, 90, 2);
+  hill('#80608f', 42, 12, 120, 4);
+}
+
+function markPath(kind, r) {
+  g.beginPath();
+  if (kind === 'circle') g.arc(0, 0, r * .85, 0, 7);
+  else if (kind === 'square') g.rect(-r * .8, -r * .8, r * 1.6, r * 1.6);
+  else if (kind === 'plus') {
+    const t = r * .34;
+    [[-t,-r],[t,-r],[t,-t],[r,-t],[r,t],[t,t],[t,r],[-t,r],[-t,t],[-r,t],[-r,-t],[-t,-t]].forEach(p => g.lineTo(...p));
+  } else {
+    const points = {triangle: 3, diamond: 4, star: 10}[kind];
+    for (let i = 0; i < points; i++) {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / points, q = kind === 'star' && i % 2 ? r * .48 : r * 1.1;
+      g.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+    }
+  }
+  g.closePath(); g.fill();
+}
+
+function drawWind(w) {
+  const c = COLORS[w.color], sway = calm ? 0 : Math.sin(time * 4 + w.phase) * 3;
+  g.save();
+  g.translate(w.x, w.y); g.scale(w.size, w.size);
+  if (w.state === 'held') g.scale(1.14, 1.14);
+  g.lineCap = 'round';
+  const tails = () => {
+    g.beginPath();
+    g.moveTo(-8, -13); g.quadraticCurveTo(-26, -13 + sway, -38, -15);
+    g.moveTo(-10, 1); g.quadraticCurveTo(-32, 1 - sway, -50, 3);
+    g.moveTo(-6, 14); g.quadraticCurveTo(-22, 14 + sway, -34, 15);
+    g.moveTo(-2, -19); g.arc(4, -27, 9, 2.2, 6.6);          // the curl on top
+    g.stroke();
+  };
+  g.strokeStyle = INK; g.lineWidth = 12; tails();
+  g.fillStyle = INK; g.beginPath(); g.arc(4, 0, 25, 0, 7); g.fill();
+  g.strokeStyle = c.fill; g.lineWidth = 6; tails();
+  g.fillStyle = c.fill; g.beginPath(); g.arc(4, 0, 21.5, 0, 7); g.fill();
+  g.fillStyle = INK;
+  g.beginPath(); g.arc(-1, -7, 2.9, 0, 7); g.arc(13, -7, 2.9, 0, 7); g.fill();
+  g.translate(6, 7); markPath(c.mark, 7);
+  g.restore();
+  if (w.safe || w.grace) {
+    g.strokeStyle = INK; g.lineWidth = 2; g.setLineDash([5, 6]);
+    g.beginPath(); g.arc(w.x, w.y, radius(w) + 12, 0, 7); g.stroke(); g.setLineDash([]);
+  }
+}
+
+function drawRain(c) {
+  const h = cloudHalf(), end = ground() + 12;
+  g.fillStyle = '#4a4a9a38'; g.fillRect(c.x - h, c.y, h * 2, end - c.y);
+  g.strokeStyle = '#45459a'; g.lineWidth = 3; g.lineCap = 'round';
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const x = c.x - h + (i + .5) * h / 4;
+    for (let y = c.y + 20 + (time * 330 + i * 47) % 70; y < end - 16; y += 70) { g.moveTo(x, y); g.lineTo(x, y + 15); }
+  }
+  g.stroke();
+}
+
+function drawCloud(c) {
+  const h = cloudHalf();
+  g.save(); g.translate(c.x, c.y); g.scale(h / 80, h / 80);
+  const puffs = [[-58, 2, 27], [-24, -20, 36], [22, -26, 40], [60, 0, 28], [0, 6, 32]];
+  const shape = grow => { g.beginPath(); for (const [x, y, r] of puffs) { g.moveTo(x + r, y); g.arc(x, y, r + grow, 0, 7); } g.fill(); };
+  g.fillStyle = INK; shape(4);
+  g.fillStyle = '#5a5cae'; shape(0);
+  g.fillStyle = '#8183cf';
+  g.beginPath(); g.arc(-28, -28, 20, 0, 7); g.arc(18, -38, 22, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(-16, 0, 8, 0, 7); g.arc(18, 0, 8, 0, 7); g.fill();
+  g.fillStyle = INK; g.beginPath(); g.arc(-14, 2, 4, 0, 7); g.arc(16, 2, 4, 0, 7); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-28, -13); g.lineTo(-8, -6); g.moveTo(30, -13); g.lineTo(10, -6);
+  g.moveTo(-7, 20); g.quadraticCurveTo(1, 12, 9, 20); g.stroke();
+  g.restore();
+}
+
+function drawBin(b, i) {
+  const cell = ground() / bins.length, c = COLORS[b.color];
+  const h = Math.min(cell * .7, 130), w = Math.min(binW() * .78, h * 1.15);
+  g.save();
+  g.translate(W - binW() / 2 + (b.shake ? Math.sin(b.shake * 60) * 6 : 0), cell * (i + .5) + 5);
+  const s = 1 + b.bump * .12; g.scale(s, s);
+  g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = INK; g.fillStyle = c.fill;
+  g.beginPath(); g.moveTo(-w * .46, -h * .3); g.lineTo(w * .46, -h * .3); g.lineTo(w * .36, h * .5); g.lineTo(-w * .36, h * .5); g.closePath(); g.fill();
+  g.fillStyle = '#2b235026';
+  g.beginPath(); g.moveTo(w * .2, -h * .3); g.lineTo(w * .46, -h * .3); g.lineTo(w * .36, h * .5); g.lineTo(w * .14, h * .5); g.fill();
+  g.beginPath(); g.moveTo(-w * .46, -h * .3); g.lineTo(w * .46, -h * .3); g.lineTo(w * .36, h * .5); g.lineTo(-w * .36, h * .5); g.closePath(); g.stroke();
+  g.fillStyle = INK; g.beginPath(); g.ellipse(0, -h * .32, w * .5, h * .13, 0, 0, 7); g.fill();
+  g.strokeStyle = c.fill; g.lineWidth = 4; g.beginPath(); g.ellipse(0, -h * .32, w * .47, h * .11, 0, 0, 7); g.stroke();
+  g.fillStyle = INK; g.translate(0, h * .15); markPath(c.mark, h * .15);
+  g.restore();
+}
+
+function draw() {
+  g.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  if (backdrop) g.drawImage(backdrop, 0, 0, W, H);
+  clouds.forEach(drawRain);
+  bins.forEach(drawBin);
+  winds.filter(w => w.state === 'idle').forEach(drawWind);
+  clouds.forEach(drawCloud);
+  winds.filter(w => w.state !== 'idle').forEach(drawWind);
+  for (const p of bits) { g.fillStyle = p.fill; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
+  g.font = '800 25px "Baloo 2","Trebuchet MS",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round';
+  for (const n of notes) {
+    const half = g.measureText(n.text).width / 2 + 10, x = clamp(n.x, half, W - half);
+    g.globalAlpha = Math.min(1, n.life * 2);
+    g.strokeStyle = '#fff6e6'; g.lineWidth = 7; g.strokeText(n.text, x, n.y);
+    g.fillStyle = INK; g.fillText(n.text, x, n.y);
+    g.globalAlpha = 1;
+  }
+}
+
+const hud = {};
+function put(id, text) { if (hud[id] !== text) $(id).textContent = hud[id] = text; }
+function updateHud() {
+  const s = Math.max(0, Math.ceil(clock));
+  put('level', `Level ${level}`);
+  put('left', `${winds.length} left`);
+  put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+  $('clock').classList.toggle('low', s <= 10);
+  if (hud.batch !== batch) {
+    hud.batch = batch;
+    [...$('pips').children].forEach((p, i) => p.classList.toggle('on', i < batch));
+    $('pips').setAttribute('aria-label', `${batch} of ${BATCH} sorted`);
+  }
+}
+
+// ---- Sound, made in the browser ----
+let audio = null, soundOn = true;
+function tone(from, to, length, type = 'sine', delay = 0, volume = .12) {
+  if (!soundOn || !audio) return;
+  const t = audio.currentTime + delay, o = audio.createOscillator(), v = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(volume, t); v.gain.exponentialRampToValueAtTime(.001, t + length);
+  o.connect(v).connect(audio.destination); o.start(t); o.stop(t + length);
+}
+const sfx = {
+  sort: () => { tone(420, 840, .18); tone(630, 1260, .2, 'sine', .08); },
+  wrong: () => tone(200, 120, .25, 'square', 0, .05),
+  shatter: () => [1900, 1500, 1100, 800].forEach((f, i) => tone(f, f * .6, .12, 'triangle', i * .04)),
+  double: () => { tone(160, 480, .6, 'sawtooth', 0, .06); tone(240, 720, .6, 'sawtooth', .15, .06); },
+  clear: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .3, 'triangle', i * .11)),
+};
+
+// ---- Buttons ----
+$('go').onclick = () => {
+  try { audio ??= new AudioContext(); audio.resume().catch(() => {}); } catch { /* play silently */ }
+  if (mode === 'pause') setPause(false);
+  else startLevel(mode === 'clear' ? level + 1 : level);
+};
+$('pause').onclick = () => setPause(mode === 'play');
+$('sound').onclick = () => {
+  soundOn = !soundOn;
+  $('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
+  $('sound').setAttribute('aria-pressed', soundOn);
+};
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'p' && !e.repeat) setPause(mode === 'play'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+
+// ---- Go ----
+let last = 0;
+function frame(now) {
+  let dt = Math.min(.25, (now - last) / 1000 || 0);
+  last = now;
+  animate(dt);
+  for (; dt > 0 && mode === 'play'; dt -= .02) step(Math.min(dt, .02));
+  updateHud();
+  draw();
+  requestAnimationFrame(frame);
+}
+function boot(saved) {
+  resize();
+  startLevel(saved?.level || 1);         // set the scene behind the start card
+  mode = 'start'; $('card').hidden = false;
+  new ResizeObserver(resize).observe(canvas);
+  requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({level}));
+if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+</script>
+</body>
+</html>

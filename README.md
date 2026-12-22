@@ -1,1 +1,7 @@
 # windcatcher
+
+Drag each wind into the bin of the same color. Wind that goes under a rain cloud
+shatters into more pieces to sort. Sort 5 pieces within a minute or the wind doubles.
+
+Open `index.html` in a browser to play. The numbers that set the difficulty are at
+the top of its script.
